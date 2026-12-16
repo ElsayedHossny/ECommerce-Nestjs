@@ -6,14 +6,14 @@ import {
   Scope,
 } from '@nestjs/common';
 import { ZodType } from 'zod';
-import { loginDto } from '../../modules/authentication/Dto/auth.dto.js';
+import { loginZodDto } from '../../modules/authentication/Dto/auth.dto.js';
 
 @Injectable({
   scope: Scope.DEFAULT,
 })
 export class CValidationPipe implements PipeTransform {
   constructor(private readonly schema: ZodType) {}
-  transform(value: loginDto, metadata: ArgumentMetadata) {
+  transform(value: loginZodDto, metadata: ArgumentMetadata) {
     const parsedValue = this.schema.safeParse(value);
     console.log({ value, metadata, parsedValue });
     /**

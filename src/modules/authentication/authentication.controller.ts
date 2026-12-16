@@ -1,32 +1,55 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Post,
-  StandardSchemaValidationPipe,
+  Query,
   UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
-
-import * as validators from './authentication.validation.js';
 import { AuthenticationService } from './authentication.service.js';
-import type { loginDto } from './Dto/auth.dto.js';
-import { CValidationPipe } from '../../common/pipe/custom.validation.pipe.js';
+import { LoginDTo, QueryLoginDto } from './Dto/authentication.dto.js';
 
 @Controller('auth')
 export class AuthenticationController {
   constructor(private readonly authService: AuthenticationService) {}
 
-  @UsePipes(new StandardSchemaValidationPipe({ transform: false }))
+  // @UsePipes(
+  //   new ValidationPipe({
+  //     whitelist: true,
+  //     forbidNonWhitelisted: true,
+  //     forbidUnknownValues: true,
+  //     // skipMissingProperties: true,
+  //   }),
+  // )
   @Post('login{/:id}')
   login(
-    // @Body(new CValidationPipe(validators.loginSchema))
-    @Body({ schema: validators.loginSchema })
-    body: loginDto,
+    @Body(
+      new ValidationPipe({
+        // disableErrorMessages: true,
+        // exceptionFactory(errors) {
+        //   throw new BadRequestException({
+        //     message: 'invalid',
+        //     cause: { issues: errors },
+        //   });
+        // },
+        // dismissDefaultMessages: true,
+
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        forbidUnknownValues: true,
+        transform: false,
+        // skipMissingProperties: true,
+      }),
+    )
+    body: LoginDTo,
+    @Query(new ValidationPipe({ transform: false })) query: QueryLoginDto,
   ) {
     const message = this.authService.login();
-
     return {
       message,
       body,
+      query,
     };
   }
 

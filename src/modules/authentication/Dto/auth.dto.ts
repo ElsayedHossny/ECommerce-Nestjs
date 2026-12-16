@@ -1,4 +1,4 @@
 import z from 'zod';
 import { loginSchema } from '../authentication.validation.js';
 
-export type loginDto = z.infer<typeof loginSchema>;
+export type loginZodDto = z.infer<typeof loginSchema>;
