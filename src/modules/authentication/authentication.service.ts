@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { IUser } from '../../common/interface/user.interface.js';
 import { LoginDTo, SignUpDto } from './Dto/authentication.dto.js';
@@ -50,6 +51,15 @@ export class AuthenticationService {
         "Account doesn't exist! OR Email is not confirmed!",
       );
     }
+
+    const isPasswordCorrect = await this.securityService.compareTwoHashsBcrypt(
+      password,
+      account.password,
+    );
+    if (!isPasswordCorrect) {
+      throw new UnauthorizedException('Password Is Not Match');
+    }
+
     return account.toJSON();
   }
 }

@@ -15,7 +15,6 @@ import {
 import { HydratedDocument } from 'mongoose';
 import { SecurityModule } from '../common/module/security.module.js';
 import { SecurityService } from '../common/module/security.service.js';
-import { ConfigService } from '@nestjs/config';
 
 export type HUser = HydratedDocument<IUser>;
 
@@ -137,7 +136,7 @@ export const UserModel = MongooseModule.forFeatureAsync([
         const isPhoneModified = this.isModified('phone');
 
         if (isPasswordModified)
-          this.password = await securityService.hash_argon2(this.password);
+          this.password = await securityService.hashBcrypt(this.password);
         if (isPhoneModified && this.phone !== undefined)
           this.phone = securityService.encryptionSymmetric(this.phone);
       });
