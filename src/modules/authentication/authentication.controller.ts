@@ -8,54 +8,28 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { AuthenticationService } from './authentication.service.js';
-import { LoginDTo, QueryLoginDto } from './Dto/authentication.dto.js';
+import { LoginDTo, SignUpDto } from './Dto/authentication.dto.js';
 
 @Controller('auth')
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    forbidUnknownValues: true,
+  }),
+)
 export class AuthenticationController {
   constructor(private readonly authService: AuthenticationService) {}
 
-  // @UsePipes(
-  //   new ValidationPipe({
-  //     whitelist: true,
-  //     forbidNonWhitelisted: true,
-  //     forbidUnknownValues: true,
-  //     // skipMissingProperties: true,
-  //   }),
-  // )
-  @Post('login{/:id}')
-  login(
-    @Body(
-      new ValidationPipe({
-        // disableErrorMessages: true,
-        // exceptionFactory(errors) {
-        //   throw new BadRequestException({
-        //     message: 'invalid',
-        //     cause: { issues: errors },
-        //   });
-        // },
-        // dismissDefaultMessages: true,
-
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        forbidUnknownValues: true,
-        transform: false,
-        // skipMissingProperties: true,
-      }),
-    )
-    body: LoginDTo,
-    @Query(new ValidationPipe({ transform: false })) query: QueryLoginDto,
-  ) {
-    const message = this.authService.login();
-    return {
-      message,
-      body,
-      query,
-    };
+  @Post('login')
+  async login(@Body(ValidationPipe) body: LoginDTo) {
+    const user = await this.authService.login(body);
+    return { message: 'login successfully', user };
   }
 
   @Post('signup')
-  signup() {
-    console.log('signup successfully');
-    return { message: 'signup successfully' };
+  async signup(@Body(ValidationPipe) body: SignUpDto) {
+    const user = await this.authService.signup(body);
+    return { message: 'signup successfully', user };
   }
 }
