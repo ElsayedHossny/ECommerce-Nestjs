@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsStrongPassword,
+  Matches,
   ValidateIf,
 } from 'class-validator';
 
@@ -23,16 +24,27 @@ export class QueryLoginDto {
   limit?: number = 5;
 }
 
-export class LoginDTo {
+export class ResendConfirmEmailDto {
   @IsEmail()
   @IsNotEmpty()
   email: string;
+}
+export class ConfirmEmailDto extends ResendConfirmEmailDto {
+  @Matches(/^\d{6}$/)
+  otp: string;
+}
+export class forgotPasswordRequest extends ResendConfirmEmailDto {}
 
+export class LoginDTo extends ResendConfirmEmailDto {
   @IsStrongPassword({ minUppercase: 2 })
   @IsNotEmpty()
   password: string;
 }
 
+export class ResetPasswordDTo extends LoginDTo {
+  @Matches(/^\d{6}$/)
+  otp: string;
+}
 export class SignUpDto extends LoginDTo {
   @IsString()
   @IsNotEmpty()

@@ -6,15 +6,16 @@ import {
   Virtual,
 } from '@nestjs/mongoose';
 import { IUser } from '../common/interface/user.interface.js';
+
+import { HydratedDocument } from 'mongoose';
+import { SecurityModule } from '../common/module/security.module.js';
+import { SecurityService } from '../common/module/security.service.js';
 import {
   GenderEnum,
   ProviderEnum,
   RoleEnum,
   UserStatusEnum,
 } from '../common/enum/user.enum.js';
-import { HydratedDocument } from 'mongoose';
-import { SecurityModule } from '../common/module/security.module.js';
-import { SecurityService } from '../common/module/security.service.js';
 
 export type HUser = HydratedDocument<IUser>;
 
