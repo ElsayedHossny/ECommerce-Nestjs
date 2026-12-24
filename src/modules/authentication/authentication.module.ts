@@ -8,6 +8,9 @@ import { ConfigService } from '@nestjs/config';
 import { createClient } from 'redis';
 import { CacheService } from '../../common/service/cache.service.js';
 import { EmailService } from '../../common/service/email.service.js';
+import { TokenService } from '../../common/service/token.service.js';
+import { JwtService } from '@nestjs/jwt';
+import { OAuth2Client } from 'google-auth-library';
 
 @Module({
   imports: [UserModel, SecurityModule],
@@ -30,7 +33,10 @@ import { EmailService } from '../../common/service/email.service.js';
     },
     CacheService,
     EmailService,
+    TokenService,
     AuthenticationService,
+    JwtService,
+    OAuth2Client,
     UserRepository,
   ],
 })

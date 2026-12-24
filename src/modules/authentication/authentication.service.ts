@@ -23,6 +23,13 @@ import { createOtp } from '../../common/util/otp.js';
 import { emailEvent } from '../../common/event/email.event.js';
 import { ProviderEnum } from '../../common/enum/user.enum.js';
 import { HUser } from '../../model/user.model.js';
+import {
+  ILoginResponse,
+  ISignupGmailRespone,
+} from './entities/authentication.entities.js';
+import { TokenService } from '../../common/service/token.service.js';
+import { OAuth2Client, TokenPayload } from 'google-auth-library';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class AuthenticationService {
@@ -31,7 +38,61 @@ export class AuthenticationService {
     private readonly securityService: SecurityService,
     private readonly cacheService: CacheService,
     private readonly emailService: EmailService,
+    private readonly tokenService: TokenService,
+    private readonly configService: ConfigService,
+    private client: OAuth2Client,
   ) {}
+
+  async verifyGoogleAccount(idToken: string): Promise<TokenPayload> {
+    const ticket = await this.client.verifyIdToken({
+      idToken,
+      audience: this.configService.get<string>('WEB_GOOGLE_CLIENT_ID'),
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload?.email_verified) {
+      throw new BadRequestException('Email is not verified!');
+    }
+    return payload;
+  }
+
+  async signupWithGmail(
+    { idToken }: { idToken: string },
+    issuer: string,
+  ): Promise<ISignupGmailRespone> {
+    const { name, email, picture } = await this.verifyGoogleAccount(idToken);
+
+    const existAccount = await this.userRepository.findOne({
+      filter: { email: email as string },
+    });
+    // chech to work with login
+    if (existAccount) {
+      if (existAccount.provider != ProviderEnum.GOOGLE) {
+        throw new ConflictException('Invalid account provider');
+      }
+      return {
+        status: 200,
+        data: await this.tokenService.createLoginCredentials({
+          user: existAccount,
+          issuer,
+        }),
+      };
+    }
+    const user = await this.userRepository.createOne({
+      data: {
+        email,
+        username: name,
+        image: picture,
+        confirmEmail: new Date(),
+        provider: ProviderEnum.GOOGLE,
+      },
+    });
+    return {
+      status: 201,
+      data: await this.tokenService.createLoginCredentials({ user, issuer }),
+    };
+  }
 
   async sendEmailOtp({
     email,
@@ -134,7 +195,10 @@ export class AuthenticationService {
     return user.toJSON();
   }
 
-  async login({ email, password }: LoginDTo): Promise<IUser> {
+  async login(
+    { email, password }: LoginDTo,
+    issuer: string,
+  ): Promise<ILoginResponse> {
     const account = await this.userRepository.findOne({
       filter: {
         email,
@@ -156,7 +220,11 @@ export class AuthenticationService {
       throw new UnauthorizedException('Password Is Not Match');
     }
 
-    return account.toJSON();
+    /*make (phonedecryption & hashPassword) in Hook */
+    return await this.tokenService.createLoginCredentials({
+      user: account,
+      issuer,
+    });
   }
 
   async confirmEmail({ otp, email }: ConfirmEmailDto): Promise<void> {

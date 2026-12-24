@@ -3,6 +3,8 @@ import {
   Controller,
   Patch,
   Post,
+  Req,
+  Res,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
@@ -14,7 +16,10 @@ import {
   ResendConfirmEmailDto,
   ResetPasswordDTo,
   SignUpDto,
+  SignupWithGmail,
 } from './Dto/authentication.dto.js';
+import { getIssuer } from '../../common/util/issuer.js';
+import { type Response, type Request } from 'express';
 
 @Controller('auth')
 @UsePipes(
@@ -28,8 +33,8 @@ export class AuthenticationController {
   constructor(private readonly authService: AuthenticationService) {}
 
   @Post('login')
-  async login(@Body(ValidationPipe) body: LoginDTo) {
-    const user = await this.authService.login(body);
+  async login(@Req() req: Request, @Body(ValidationPipe) body: LoginDTo) {
+    const user = await this.authService.login(body, getIssuer(req));
     return { message: 'login successfully', user };
   }
 
@@ -37,6 +42,21 @@ export class AuthenticationController {
   async signup(@Body(ValidationPipe) body: SignUpDto) {
     const user = await this.authService.signup(body);
     return { message: 'signup successfully', user };
+  }
+
+  @Post('signup-with-gmail')
+  async signupWithGmail(
+    @Req() req: Request,
+    @Body() body: SignupWithGmail,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { data, status } = await this.authService.signupWithGmail(
+      body,
+      getIssuer(req),
+    );
+
+    res.status(status);
+    return { message: 'Signup With Gmail Successfully', data };
   }
 
   @Patch('confirm-email')

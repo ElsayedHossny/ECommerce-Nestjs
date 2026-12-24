@@ -1,225 +1,253 @@
-// // type UserIdType = mongoose.Types.ObjectId | string;
-// // export type JwtPayloadType = JwtPayload & {
-// //   sub: string;
-// //   aud: number[];
-// //   jti: string;
-// //   iat: number;
-// // };
+import mongoose from 'mongoose';
+import { randomUUID } from 'node:crypto';
+import { UserRepository } from '../repository/user.repository.js';
+import { CacheService } from './cache.service.js';
+import jwt, { JwtPayload, Secret, SignOptions } from 'jsonwebtoken';
+import { ConfigService } from '@nestjs/config';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { HUser } from '../../model/user.model.js';
+import { toObjectId } from '../util/objectid.js';
+import { RoleEnum } from '../enum/user.enum.js';
+import { TokenTypeEnum } from '../enum/security.enum.js';
+import { SecurityService } from '../module/security.service.js';
+import { JwtService } from '@nestjs/jwt';
 
-// export class TokenService {
-//   private readonly userRepository: UserRepository;
-//   private readonly cacheService: CacheService;
+type UserIdType = mongoose.Types.ObjectId | string;
+export type JwtPayloadType = JwtPayload & {
+  sub: string;
+  aud: number[];
+  jti: string;
+  iat: number;
+};
 
-//   constructor() {
-//     this.cacheService = cacheService;
-//     this.userRepository = new UserRepository();
-//   }
+@Injectable()
+export class TokenService {
+  private readonly USER_ACCESS_TOKEN_SECRET!: string;
+  private readonly USER_REFRESH_TOKEN_SECRET!: string;
 
-//   userBaseRevokeToken({ userId }: { userId: UserIdType }): string {
-//     return `User::${userId.toString()}::RevokeToken::`;
-//   }
+  private readonly USER_ACCESS_TOKEN_EXPIRES_IN!: number;
+  private readonly USER_REFRESH_TOKEN_EXPIRES_IN!: number;
 
-//   //revoke token
-//   userRevokeToken({
-//     userId,
-//     jti,
-//   }: {
-//     userId: UserIdType;
-//     jti: string;
-//   }): string {
-//     return `${this.userBaseRevokeToken({ userId })}::${jti}`;
-//   }
+  private readonly ADMIN_ACCESS_TOKEN_SECRET!: string;
+  private readonly ADMIN_REFRESH_TOKEN_SECRET!: string;
 
-//   //Generate token
-//   async generateToken({
-//     payload,
-//     options,
-//     secretKey = ACCESS_USER_TOKEN_SIGNATURE,
-//   }: {
-//     payload: string | Buffer | object;
-//     secretKey: Secret;
-//     options?: SignOptions;
-//   }): Promise<string> {
-//     return await jwt.sign(payload, secretKey, options);
-//   }
+  constructor(
+    private readonly userRepository: UserRepository,
+    private readonly cacheService: CacheService,
+    private readonly configService: ConfigService,
+    private readonly securityService: SecurityService,
+    private readonly jwtService: JwtService,
+  ) {
+    this.ADMIN_ACCESS_TOKEN_SECRET = this.configService.get<string>(
+      'ADMIN_ACCESS_TOKEN_SECRET',
+    ) as string;
+    this.ADMIN_REFRESH_TOKEN_SECRET = this.configService.get<string>(
+      'ADMIN_REFRESH_TOKEN_SECRET',
+    ) as string;
+    this.USER_REFRESH_TOKEN_SECRET = this.configService.get<string>(
+      'USER_REFRESH_TOKEN_SECRET',
+    ) as string;
+    this.USER_ACCESS_TOKEN_SECRET = this.configService.get<string>(
+      'USER_ACCESS_TOKEN_SECRET',
+    ) as string;
+    this.USER_ACCESS_TOKEN_EXPIRES_IN = Number(
+      this.configService.get<string>('USER_ACCESS_TOKEN_EXPIRES_IN'),
+    );
+    this.USER_REFRESH_TOKEN_EXPIRES_IN = Number(
+      this.configService.get<string>('USER_REFRESH_TOKEN_EXPIRES_IN'),
+    );
+  }
 
-//   // verify token
-//   async verifyToken({
-//     token,
-//     secretKey = ACCESS_USER_TOKEN_SIGNATURE,
-//   }: {
-//     token: string;
-//     secretKey: Secret;
-//   }): Promise<JwtPayloadType> {
-//     return (await jwt.verify(token, secretKey)) as JwtPayloadType;
-//   }
+  userBaseKey({ userId }: { userId: UserIdType }): string {
+    // User::65f123abc456
+    return `User::${userId.toString()}`;
+  }
 
-//   //get signature according to the role
-//   async getTokenSignatures({
-//     role = RoleEnum.USER,
-//   }: {
-//     role: RoleEnum;
-//   }): Promise<{ accessSignature: string; refreshSignature: string }> {
-//     let signatures;
-//     switch (role) {
-//       case RoleEnum.ADMIN:
-//         signatures = {
-//           accessSignature: ACCESS_ADMIN_TOKEN_SIGNATURE,
-//           refreshSignature: REFRESH_ADMIN_TOKEN_SIGNATURE,
-//         };
-//         break;
-//       default:
-//         signatures = {
-//           accessSignature: ACCESS_USER_TOKEN_SIGNATURE,
-//           refreshSignature: REFRESH_USER_TOKEN_SIGNATURE,
-//         };
-//         break;
-//     }
-//     return signatures;
-//   }
+  userBaseRevokeTokenKey({ userId }: { userId: UserIdType }): string {
+    // User::65f123abc456::Revoke_Token
+    return `${this.userBaseKey({ userId })}::Revoke_Token`;
+  }
 
-//   //return access or refresh token according to the role
-//   async getSignature({
-//     tokenType = TokenTypeEnum.ACCESS,
-//     role = RoleEnum.USER,
-//   }: {
-//     tokenType: TokenTypeEnum;
-//     role?: RoleEnum;
-//   }): Promise<string> {
-//     const signatures = await this.getTokenSignatures({ role });
+  userRevokeTokenKey({
+    userId,
+    jti,
+  }: {
+    userId: UserIdType;
+    jti: string;
+  }): string {
+    // User::65f123abc456::Revoke_Token::550e8400-e29b-41d4-a716-446655440000
+    return `${this.userBaseRevokeTokenKey({ userId })}::${jti}`;
+  }
 
-//     return tokenType == TokenTypeEnum.ACCESS
-//       ? signatures.accessSignature
-//       : signatures.refreshSignature;
-//   }
+  async createToken({
+    payload,
+    options,
+    secret = this.USER_ACCESS_TOKEN_SECRET,
+  }: {
+    payload: string | Buffer | object;
+    options?: SignOptions;
+    secret: Secret;
+  }): Promise<string> {
+    return this.jwtService.signAsync(payload as JwtPayload, {
+      secret,
+      ...options,
+    });
+  }
 
-//   //ensure that the user is authorized or not and check if the payload exist or not before enter the service
-//   //to enter the service file with clean architecture
-//   async decodeToken({
-//     authorization,
-//     tokenType = TokenTypeEnum.ACCESS,
-//   }: {
-//     authorization: string;
-//     tokenType?: TokenTypeEnum;
-//   }): Promise<{ user: HUser; payload: JwtPayloadType }> {
-//     //to see the audience and extract it to know the role of user
-//     const decoded = jwt.decode(authorization) as JwtPayloadType;
-//     console.log({ authorization, decoded });
-//     console.log({ decoded });
-//     if (
-//       !decoded ||
-//       typeof decoded === 'string' ||
-//       !Array.isArray(decoded.aud) ||
-//       !decoded.aud[0]
-//     ) {
-//       throw new BadRequestException('Invalid token structure');
-//     }
+  async verifyToken({
+    token = '',
+    secret = this.USER_ACCESS_TOKEN_SECRET,
+  }: {
+    token: string;
+    secret: Secret;
+  }): Promise<JwtPayloadType> {
+    return this.jwtService.verifyAsync(token, { secret });
+  }
 
-//     if (!decoded?.aud?.length) {
-//       throw new BadRequestException('missing token payload');
-//     }
+  async getTokenSignatures({
+    role = RoleEnum.USER,
+  }: {
+    role: RoleEnum;
+  }): Promise<{ accessSignature: string; refreshSignature: string }> {
+    let signatures: { accessSignature: string; refreshSignature: string };
+    switch (role) {
+      case RoleEnum.ADMIN:
+        signatures = {
+          accessSignature: this.ADMIN_ACCESS_TOKEN_SECRET,
+          refreshSignature: this.ADMIN_REFRESH_TOKEN_SECRET,
+        };
+        break;
+      default:
+        signatures = {
+          accessSignature: this.USER_ACCESS_TOKEN_SECRET,
+          refreshSignature: this.USER_REFRESH_TOKEN_SECRET,
+        };
+        break;
+    }
+    return signatures;
+  }
 
-//     const payload = await this.verifyToken({
-//       token: authorization,
-//       secretKey: await this.getSignature({
-//         tokenType,
-//         role: decoded.aud[0] as unknown as RoleEnum,
-//       }),
-//     });
-//     if (!payload?.sub) {
-//       throw new BadRequestException('missing token payload');
-//     }
+  async getSignature({
+    tokenType = TokenTypeEnum.ACCESS,
+    role = RoleEnum.USER,
+  }: {
+    tokenType: TokenTypeEnum;
+    role?: RoleEnum;
+  }): Promise<string> {
+    const signatures = await this.getTokenSignatures({ role });
+    return tokenType == TokenTypeEnum.ACCESS
+      ? signatures.accessSignature
+      : signatures.refreshSignature;
+  }
 
-//     if (
-//       await this.cacheService.exist({
-//         key: this.userRevokeToken({ userId: payload.sub, jti: payload.jti }),
-//       })
-//     ) {
-//       throw new UnAuthorizedException('Expired login credentials');
-//     }
+  async decodeToken({
+    authorization = '',
+    tokenType = TokenTypeEnum.ACCESS,
+  }: {
+    authorization: string;
+    tokenType?: TokenTypeEnum;
+  }): Promise<{ user: HUser; payload: JwtPayloadType }> {
+    const decoded = jwt.decode(authorization) as JwtPayloadType;
 
-//     const user = await this.userRepository.findById({
-//       id: toObjectId(payload.sub),
-//       options: { lean: false },
-//     });
-//     if (!user) {
-//       throw new NotFoundException('invalid user ');
-//     }
+    console.log(decoded);
 
-//     //check if the user change his credentials after the token issued or not
-//     if ((user.changeCredentialsTime?.getTime() ?? 0) > payload.iat * 1000) {
-//       throw new UnAuthorizedException('Expired login credentials');
-//     }
+    const payload = await this.verifyToken({
+      token: authorization,
+      secret: await this.getSignature({
+        tokenType,
+        role: decoded.aud[0] as unknown as RoleEnum,
+      }),
+    });
 
-//     return { user, payload };
-//   }
+    if (!payload?.sub) {
+      throw new BadRequestException('Missing token payload');
+    }
 
-//   //we create this method because we notice that the same code are repeated in the login and rotate token API service,
-//   // so we create this method to avoid code duplication
-//   async createLoginCredentials({
-//     user,
-//     issuer,
-//   }: {
-//     user: HUser;
-//     issuer: string;
-//   }): Promise<{ access_token: string; refresh_token: string }> {
-//     const jwtid = randomUUID();
-//     const { accessSignature, refreshSignature } = await this.getTokenSignatures(
-//       {
-//         role: user.role,
-//       },
-//     );
-//     const access_token = await this.generateToken({
-//       payload: { sub: user._id },
-//       secretKey: accessSignature,
-//       options: {
-//         issuer,
+    if (
+      await this.cacheService.exist({
+        key: this.userRevokeTokenKey({ userId: payload.sub, jti: payload.jti }),
+      })
+    ) {
+      throw new UnauthorizedException('Expired login credentials');
+    }
+    const user = await this.userRepository.findById({
+      id: toObjectId(payload.sub),
+    });
+    if (!user) {
+      throw new NotFoundException('Invalid user');
+    }
+    if ((user.changeCredentialsTime?.getTime() ?? 0) > payload.iat * 1000) {
+      throw new UnauthorizedException('Invalid login credentials');
+    }
 
-//         audience: [user.role as unknown as string],
-//         expiresIn: ACCESS_TOKEN_EXPIRESIN,
-//         jwtid,
-//       },
-//     });
-//     const refresh_token = await this.generateToken({
-//       payload: { sub: user._id },
-//       options: {
-//         issuer,
+    return { user, payload };
+  }
 
-//         audience: [user.role as unknown as string],
-//         expiresIn: REFRESH_TOKEN_EXPIRESIN,
-//         jwtid,
-//       },
-//       secretKey: refreshSignature,
-//     });
+  async createLoginCredentials({
+    user,
+    issuer,
+  }: {
+    user: HUser;
+    issuer: string;
+  }): Promise<{ access_token: string; refresh_token: string }> {
+    const { accessSignature, refreshSignature } = await this.getTokenSignatures(
+      { role: user.role },
+    );
+    const jwtid = randomUUID();
+    const access_token = await this.createToken({
+      payload: {},
+      secret: accessSignature,
+      options: {
+        subject: user.id,
+        issuer,
+        audience: [user.role as unknown as string],
+        expiresIn: this.USER_ACCESS_TOKEN_EXPIRES_IN,
+        jwtid,
+      },
+    });
 
-//     console.log({ accessSignature, refreshSignature });
+    const refresh_token = await this.createToken({
+      payload: {},
+      secret: refreshSignature,
+      options: {
+        subject: user.id,
+        issuer,
+        audience: [user.role as unknown as string],
+        expiresIn: this.USER_REFRESH_TOKEN_EXPIRES_IN,
+        jwtid,
+      },
+    });
+    return { access_token, refresh_token };
+  }
 
-//     return { access_token, refresh_token };
-//   }
+  async createRevokeToken({ payload }: { payload: JwtPayloadType }) {
+    const consumedTime = Math.ceil(Date.now() / 1000 - payload.iat);
+    const refreshExpiresIn = payload.iat + this.USER_REFRESH_TOKEN_EXPIRES_IN;
+    const ttl = refreshExpiresIn - consumedTime;
+    await this.cacheService.set({
+      key: this.userRevokeTokenKey({ userId: payload.sub, jti: payload.jti }),
+      value: payload.jti,
+      ttl,
+    });
+    return;
+  }
 
-//   async createRevoketoken({ payload }: { payload: JwtPayloadType }) {
-//     const consumedTime = Math.ceil(Date.now() / 1000) - payload.iat;
-//     const refreshExpiresIn = payload.iat + REFRESH_TOKEN_EXPIRESIN;
-//     const ttl = refreshExpiresIn - consumedTime;
-//     // console.log({ payload, consumedTime, refreshExpiresIn, ttl });
-//     await this.cacheService.set({
-//       key: this.userRevokeToken({ userId: payload.sub, jti: payload.jti }),
-//       value: payload.jti,
-//       ttl,
-//     });
-//     return;
-//   }
+  async basicAuth({ email, password }: { email: string; password: string }) {
+    const account = await this.userRepository.findOne({ filter: { email } });
+    if (!account) throw new NotFoundException('Invalid login data');
 
-//   async basicAuth({ email, password }: { email: string; password: string }) {
-//     const account = await this.userRepository.findOne({ filter: { email } });
-//     if (!account) {
-//       throw new NotFoundException('invalid login data');
-//     }
+    const match = await this.securityService.compareTwoHashsBcrypt(
+      password,
+      account.password,
+    );
 
-//     const match = await compare(password, account.password);
-//     if (!match) {
-//       throw new NotFoundException('Invalid login data');
-//     }
-//     return account;
-//   }
-// }
+    if (!match) throw new NotFoundException('Invalid login data');
+
+    return account;
+  }
+}

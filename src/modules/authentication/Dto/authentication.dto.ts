@@ -64,3 +64,9 @@ export class SignUpDto extends LoginDTo {
   @IsMatch('email')
   confirmEmail?: string;
 }
+
+export class SignupWithGmail {
+  @IsString()
+  @IsNotEmpty()
+  idToken: string;
+}
