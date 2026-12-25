@@ -15,7 +15,7 @@ import {
   SignUpDto,
 } from './Dto/authentication.dto.js';
 import { UserRepository } from '../../common/repository/user.repository.js';
-import { SecurityService } from '../../common/module/security.service.js';
+import { SecurityService } from '../../common/module/security/security.service.js';
 import { CacheService } from '../../common/service/cache.service.js';
 import { EmailService } from '../../common/service/email.service.js';
 import { EmailSubjectEnum } from '../../common/enum/email.enum.js';

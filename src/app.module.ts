@@ -7,6 +7,7 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
 import { UserModule } from './modules/user/user.module.js';
+import { SharedAuthModule } from './common/module/auth/auth.module.js';
 
 @Module({
   imports: [
@@ -25,7 +26,7 @@ import { UserModule } from './modules/user/user.module.js';
         return connection;
       },
     }),
-
+    SharedAuthModule,
     AuthenticationModule,
     UserModule,
     CategoryModule,

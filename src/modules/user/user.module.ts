@@ -5,11 +5,9 @@ import {
   AuthenticationMiddleware,
   preAuthMiddleWare,
 } from '../../common/middleware/authentication.middleware.js';
-import { AuthenticationModule } from '../authentication/authentication.module.js';
-import { TokenTypeEnum } from '../../common/enum/security.enum.js';
 
 @Module({
-  imports: [AuthenticationModule],
+  imports: [],
   exports: [UserService],
   providers: [UserService],
   controllers: [UserController],

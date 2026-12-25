@@ -14,7 +14,7 @@ import { HUser } from '../../model/user.model.js';
 import { toObjectId } from '../util/objectid.js';
 import { RoleEnum } from '../enum/user.enum.js';
 import { TokenTypeEnum } from '../enum/security.enum.js';
-import { SecurityService } from '../module/security.service.js';
+import { SecurityService } from '../module/security/security.service.js';
 import { JwtService } from '@nestjs/jwt';
 
 type UserIdType = mongoose.Types.ObjectId | string;

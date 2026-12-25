@@ -8,8 +8,8 @@ import {
 import { IUser } from '../common/interface/user.interface.js';
 
 import { HydratedDocument } from 'mongoose';
-import { SecurityModule } from '../common/module/security.module.js';
-import { SecurityService } from '../common/module/security.service.js';
+import { SecurityModule } from '../common/module/security/security.module.js';
+import { SecurityService } from '../common/module/security/security.service.js';
 import {
   GenderEnum,
   ProviderEnum,
