@@ -154,7 +154,7 @@ export class TokenService {
   }): Promise<{ user: HUser; payload: JwtPayloadType }> {
     const decoded = jwt.decode(authorization) as JwtPayloadType;
 
-    console.log(decoded);
+    // console.log(decoded);
 
     const payload = await this.verifyToken({
       token: authorization,

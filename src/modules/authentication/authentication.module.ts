@@ -14,7 +14,16 @@ import { OAuth2Client } from 'google-auth-library';
 
 @Module({
   imports: [UserModel, SecurityModule],
-  exports: [AuthenticationService],
+  exports: [
+    'REDIS_CLIENT',
+    AuthenticationService,
+    CacheService,
+    EmailService,
+    TokenService,
+    JwtService,
+    UserRepository,
+    OAuth2Client,
+  ],
   controllers: [AuthenticationController],
   providers: [
     {
@@ -40,4 +49,4 @@ import { OAuth2Client } from 'google-auth-library';
     UserRepository,
   ],
 })
-export class authModule {}
+export class AuthenticationModule {}

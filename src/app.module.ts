@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { authModule } from './modules/authentication/authentication.module.js';
+import { AuthenticationModule } from './modules/authentication/authentication.module.js';
 import { CategoryModule } from './modules/category/category.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Connection } from 'mongoose';
+import { UserModule } from './modules/user/user.module.js';
 
 @Module({
   imports: [
@@ -21,12 +22,12 @@ import { Connection } from 'mongoose';
         connection.on('disconnected', () => console.log('disconnected'));
         connection.on('reconnected', () => console.log('reconnected'));
         connection.on('disconnecting', () => console.log('disconnecting'));
-
         return connection;
       },
     }),
 
-    authModule,
+    AuthenticationModule,
+    UserModule,
     CategoryModule,
   ],
   controllers: [AppController],

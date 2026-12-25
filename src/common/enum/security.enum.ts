@@ -1,16 +1,14 @@
-
-
 export enum TokenTypeEnum {
-    ACCESS,
-    REFRESH
+  ACCESS,
+  REFRESH,
 }
 
 export enum LanguageEnum {
-    EN,
-    AR
+  EN,
+  AR,
 }
 
 export enum logoutEnum {
-    DEVICE,
-    ALL
+  DEVICE,
+  ALL,
 }
