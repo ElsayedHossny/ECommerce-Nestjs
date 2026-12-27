@@ -20,7 +20,7 @@ export class UserController {
   // @UseGuards(AuthenticationGuard, AuthorizationGuard)
   // @Token(TokenTypeEnum.ACCESS)
   // @Role(RoleEnum.USER)
-  @Auth(RoleEnum.USER, TokenTypeEnum.REFRESH)
+  @Auth(RoleEnum.USER)
   @Get('profile')
   getProfile(@User() user: HUser) {
     const data = this.userService.getProfile(user);
