@@ -16,6 +16,7 @@ import {
   RoleEnum,
   UserStatusEnum,
 } from '../common/enum/user.enum.js';
+import { LanguageEnum } from '../common/enum/security.enum.js';
 
 export type HUser = HydratedDocument<IUser>;
 
@@ -83,6 +84,12 @@ export class User implements IUser {
     enum: RoleEnum,
   })
   role: RoleEnum;
+
+  @Prop({
+    type: Number,
+    enum: LanguageEnum,
+  })
+  lang: LanguageEnum;
 
   @Prop({
     type: Number,

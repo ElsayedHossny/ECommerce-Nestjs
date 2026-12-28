@@ -1,10 +1,24 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { HUser } from '../../model/user.model.js';
 
 export const User = createParamDecorator(
-  (data: string, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest();
-    const user = request.user;
+  (data: unknown, ctx: ExecutionContext) => {
+    const ctxType = ctx.getType();
+    let user!: HUser;
 
-    return data ? user?.[data] : user;
+    switch (ctxType) {
+      case 'http':
+        user = ctx.switchToHttp().getRequest().user;
+        break;
+
+      case 'ws':
+        user = ctx.switchToWs().getClient().data.user;
+        break;
+
+      default:
+        break;
+    }
+
+    return user;
   },
 );

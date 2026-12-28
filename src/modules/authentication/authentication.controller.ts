@@ -34,14 +34,12 @@ export class AuthenticationController {
 
   @Post('login')
   async login(@Req() req: Request, @Body(ValidationPipe) body: LoginDTo) {
-    const user = await this.authService.login(body, getIssuer(req));
-    return { message: 'login successfully', user };
+    return await this.authService.login(body, getIssuer(req));
   }
 
   @Post('signup')
   async signup(@Body(ValidationPipe) body: SignUpDto) {
-    const user = await this.authService.signup(body);
-    return { message: 'signup successfully', user };
+    return await this.authService.signup(body);
   }
 
   @Post('signup-with-gmail')
@@ -54,38 +52,32 @@ export class AuthenticationController {
       body,
       getIssuer(req),
     );
-
     res.status(status);
-    return { message: 'Signup With Gmail Successfully', data };
+    return data;
   }
 
   @Patch('confirm-email')
   async confirmEmail(@Body() body: ConfirmEmailDto) {
-    await this.authService.confirmEmail(body);
-    return { message: 'Email Is Confirmed Successfully' };
+    return await this.authService.confirmEmail(body);
   }
 
   @Patch('resend-confirm-email')
   async resendConfirmEmail(@Body() body: ResendConfirmEmailDto) {
-    await this.authService.resendConfirmEmail(body);
-    return { message: 'forgot-password-request' };
+    return await this.authService.resendConfirmEmail(body);
   }
 
   @Post('forgot-password-request')
   async forgotPasswordRequest(@Body() body: forgotPasswordRequest) {
-    await this.authService.forgotPasswordRequest(body);
-    return { message: 'forgot-password-request' };
+    return await this.authService.forgotPasswordRequest(body);
   }
 
   @Post('confirm-forgot-password')
   async confirmForgotPassword(@Body() body: ConfirmEmailDto) {
-    const user = await this.authService.confirmForgotPassword(body);
-    return { message: 'confirm-forgot-password', user };
+    return await this.authService.confirmForgotPassword(body);
   }
 
   @Patch('reset-password')
   async resetPassword(@Body() body: ResetPasswordDTo) {
-    await this.authService.resetPassword(body);
-    return { message: 'confirm-forgot-password' };
+    return await this.authService.resetPassword(body);
   }
 }
