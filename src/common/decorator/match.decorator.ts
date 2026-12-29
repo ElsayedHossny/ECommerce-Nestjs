@@ -14,8 +14,10 @@ export class CompareConstraint implements ValidatorConstraintInterface {
       (ValidationArguments.object as Record<string, any>)[
         ValidationArguments.constraints[0]
       ]
-    )
+    ) {
       return false;
+    }
+
     return true;
   }
 
