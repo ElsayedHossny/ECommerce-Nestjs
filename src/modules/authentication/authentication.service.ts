@@ -13,7 +13,7 @@ import {
   ResendConfirmEmailDto,
   ResetPasswordDTo,
   SignUpDto,
-} from './Dto/authentication.dto.js';
+} from './dto/authentication.dto.js';
 import { UserRepository } from '../../common/repository/user.repository.js';
 import { SecurityService } from '../../common/module/security/security.service.js';
 import { CacheService } from '../../common/service/cache.service.js';

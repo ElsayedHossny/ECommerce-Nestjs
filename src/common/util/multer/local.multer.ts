@@ -39,6 +39,7 @@ export const localFileUpload = ({
             callback(null, tmpdir());
           },
         });
+
   return { storage, limits: { fileSize: maxFileSize * 1024 * 1024 } };
 };
 //Joker function

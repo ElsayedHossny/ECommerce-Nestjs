@@ -17,7 +17,7 @@ import {
   ResetPasswordDTo,
   SignUpDto,
   SignupWithGmail,
-} from './Dto/authentication.dto.js';
+} from './dto/authentication.dto.js';
 import { getIssuer } from '../../common/util/issuer.js';
 import { type Response, type Request } from 'express';
 

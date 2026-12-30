@@ -6,7 +6,7 @@ import {
   Scope,
 } from '@nestjs/common';
 import { ZodType } from 'zod';
-import { loginZodDto } from '../../modules/authentication/Dto/auth.dto.js';
+import { loginZodDto } from '../../modules/authentication/dto/auth.dto.js';
 
 @Injectable({
   scope: Scope.DEFAULT,
